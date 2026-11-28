@@ -4,7 +4,7 @@ namespace RoMulti;
 
 internal sealed class MainForm : Form
 {
-    private const string Version = "v1.0.0";
+    private const string Version = "v1.1.0";
     private const string RepoUrl = "https://github.com/Roosy002/RoMulti";
     private const int WinW = 660, WinH = 440;
 
@@ -60,9 +60,15 @@ internal sealed class MainForm : Form
         BuildTray();
         ResumeLayout(false);
 
-        if (_settings.EnableOnStart) _singleton.Enable();
+        if (_settings.EnableOnStart || _settings.AutoDoubleInstance) _singleton.Enable();
+        if (_settings.AutoDoubleInstance && _singleton.IsPartial)
+        {
+            int n = Singleton.CloseHandlesInRoblox(out _);
+            _singleton.Disable(); _singleton.Enable();
+            Log(_singleton.IsActive ? $"Otomatik çift instance: açık Roblox'un kilidi kaldırıldı ({n})." : "Otomatik çift instance başarısız — ⚡ butonunu dene.");
+        }
         UpdateStatus();
-        Log("RoMulti hazır.");
+        if (string.IsNullOrEmpty(_status.Text)) Log("RoMulti hazır.");
 
         _timer.Tick += (_, _) => RefreshInstances();
         _timer.Start();
@@ -161,7 +167,7 @@ internal sealed class MainForm : Form
         Put(this, _title, 1, 1, WinW - 2, 30);
         _title.MinButton.Click += (_, _) => WindowState = FormWindowState.Minimized;
         _title.CloseButton.Click += (_, _) => Close();
-        _title.PillClick += (_, _) => ToggleMulti();
+        _title.PillClick += (_, _) => { if (_singleton.IsPartial) DoubleInstance(); else ToggleMulti(); };
         Put(this, _tabs, 2, 31, WinW - 4, 344);
     }
 
@@ -188,11 +194,13 @@ internal sealed class MainForm : Form
         _joinBtn.Click += (_, _) => JoinChecked();
         Controls.Add(_joinBtn);
         B(this, "Tümünü Kapat (F3)", 132, y2, 112, 24, KillAll);
-        L(this, "Status:", 254, y2 + 5, true);
+        var dbl = B(this, "⚡ Çift Instance Aç", 248, y2, 122, 24, DoubleInstance);
+        dbl.Bold = true;
+        L(this, "Status:", 378, y2 + 5, true);
         _status.Inner.ReadOnly = true;
         _status.Inner.BackColor = Theme.White;
         _status.Inner.TabStop = false;
-        Put(this, _status, 300, y2 + 2, WinW - 308, 20);
+        Put(this, _status, 424, y2 + 2, WinW - 432, 20);
     }
 
     // ======================= Pages =======================
@@ -314,8 +322,8 @@ internal sealed class MainForm : Form
         _multiState.AutoFit = true;
         _multiToggle.Click += (_, _) => ToggleMulti();
         Put(m, _multiToggle, 10, 42, 120, 22);
-        B(m, "Açık Roblox'u Düzelt", 136, 42, 150, 22, () => FixRunning(false));
-        Help(m, 292, 44, "Açık Roblox'u Düzelt",
+        B(m, "⚡ Çift Instance Aç", 136, 42, 150, 22, DoubleInstance);
+        Help(m, 292, 44, "Çift Instance Aç",
             "Roblox, RoMulti'den önce açıldıysa kilidi o tutar ve ikinci pencere açılmaz.\n" +
             "Bu buton açık Roblox'un içindeki kilidi kapatır; Roblox açık kalır.\n" +
             "Sorun olursa tüm Roblox'ları kapatıp RoMulti'yi yeniden aç.");
@@ -338,16 +346,19 @@ internal sealed class MainForm : Form
         };
         Put(s, theme, 80, 18, 100, 20);
 
-        var onTop = new GCheck { Text = "Always On Top", Checked = _settings.AlwaysOnTop, Location = new Point(10, 46) };
+        var onTop = new GCheck { Text = "Always On Top", Checked = _settings.AlwaysOnTop, Location = new Point(10, 42) };
         onTop.CheckedChanged += (_, _) => { TopMost = onTop.Checked; _settings.AlwaysOnTop = onTop.Checked; _settings.Save(); };
         s.Controls.Add(onTop);
-        var start = new GCheck { Text = "Açılışta multi-instance aktif", Checked = _settings.EnableOnStart, Location = new Point(10, 68) };
+        var start = new GCheck { Text = "Açılışta multi-instance aktif", Checked = _settings.EnableOnStart, Location = new Point(10, 61) };
         start.CheckedChanged += (_, _) => { _settings.EnableOnStart = start.Checked; _settings.Save(); };
         s.Controls.Add(start);
-        var tray = new GCheck { Text = "Kapatınca sistem tepsisine küçült", Checked = _settings.MinimizeToTray, Location = new Point(10, 90) };
+        var tray = new GCheck { Text = "Kapatınca sistem tepsisine küçült", Checked = _settings.MinimizeToTray, Location = new Point(10, 80) };
         tray.CheckedChanged += (_, _) => { _settings.MinimizeToTray = tray.Checked; _settings.Save(); };
         s.Controls.Add(tray);
-        B(s, "Veri Klasörünü Aç", 10, 116, 130, 22, () =>
+        var auto = new GCheck { Text = "Roblox açıksa otomatik çift instance", Checked = _settings.AutoDoubleInstance, Location = new Point(10, 99) };
+        auto.CheckedChanged += (_, _) => { _settings.AutoDoubleInstance = auto.Checked; _settings.Save(); };
+        s.Controls.Add(auto);
+        B(s, "Veri Klasörünü Aç", 10, 121, 130, 22, () =>
         {
             Directory.CreateDirectory(AppPaths.Dir);
             Process.Start(new ProcessStartInfo(AppPaths.Dir) { UseShellExecute = true });
@@ -375,6 +386,7 @@ internal sealed class MainForm : Form
         var m = Theme.Menu();
         _trayToggle.Click += (_, _) => ToggleMulti();
         m.Items.Add(_trayToggle);
+        m.Items.Add("⚡ Çift instance aç (Roblox açıkken)", null, (_, _) => { ShowMain(); DoubleInstance(); });
         m.Items.Add("▶ Seçili hesaplarla gir", null, (_, _) => JoinChecked());
         m.Items.Add("Tümünü Kapat", null, (_, _) => KillAll());
         m.Items.Add(new ToolStripSeparator());
@@ -415,6 +427,35 @@ internal sealed class MainForm : Form
         UpdateStatus();
         if (_singleton.IsActive) Log("Multi-instance aktif.");
         return _singleton.IsActive;
+    }
+
+    /// <summary>Enables multi-instance even while a Roblox window is already open (closes its lock handle, keeps the game running).</summary>
+    private void DoubleInstance()
+    {
+        int running = Process.GetProcessesByName("RobloxPlayerBeta").Length;
+        string err = null, enableErr;
+        int closed = 0;
+        if (running > 0) closed = Singleton.CloseHandlesInRoblox(out err);
+        _singleton.Disable();
+        enableErr = _singleton.Enable();
+        UpdateStatus();
+
+        if (enableErr == null)
+        {
+            string msg = running > 0
+                ? $"Açık Roblox'taki kilit kaldırıldı ({closed} handle). Oyunun açık kalmaya devam ediyor.\n\nArtık ikinci (üçüncü...) Roblox'u açabilirsin."
+                : "Açık Roblox yok; multi-instance aktif.\n\nArtık istediğin kadar Roblox açabilirsin.";
+            Log(running > 0 ? $"Çift instance aktif — açık Roblox'un kilidi kaldırıldı ({closed} handle)." : "Multi-instance aktif.");
+            if (GDialog.Ask(this, "Çift Instance", msg, DlgIcon.Info, "+ Yeni Roblox Aç", "Tamam") == 0) LaunchEmpty();
+        }
+        else
+        {
+            Log("Çift instance açılamadı: " + (err ?? enableErr));
+            GDialog.Info(this, "Çift Instance",
+                "Açık Roblox'un kilidi kaldırılamadı.\n\n" + (err != null ? "Detay: " + err + "\n" : "") + "Kilit: " + enableErr +
+                "\n\nÇözüm: RoMulti'yi sağ tık → Yönetici olarak çalıştır ile aç ve tekrar dene. Olmazsa Roblox'u kapat, önce RoMulti'yi aç.",
+                DlgIcon.Warning);
+        }
     }
 
     private void FixRunning(bool silent)

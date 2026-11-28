@@ -11,7 +11,7 @@ Roblox için **multi-instance + çoklu hesap yöneticisi** (Windows). Birden faz
 ## Özellikler
 
 - **Multi-instance**: `ROBLOX_singletonEvent` / `ROBLOX_singletonMutex` kilidini Roblox'tan önce tutar
-- **Açık Roblox'u Düzelt**: Roblox zaten açıksa, içindeki kilit handle'ını kapatır (handle.exe gerekmez)
+- **⚡ Çift Instance Aç**: Roblox zaten açıkken bile multi-instance'ı açar — açık Roblox'taki kilit handle'ını kapatır, oyun açık kalır (handle.exe gerekmez). İstersen Ayarlar'dan otomatik yapılabilir.
 - **Hesap yönetimi**
   - Gömülü tarayıcıda Roblox'un kendi giriş sayfasıyla ekleme (şifreni sen yazarsın, uygulama görmez)
   - veya `.ROBLOSECURITY` cookie yapıştırarak ekleme

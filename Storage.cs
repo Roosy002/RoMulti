@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -19,6 +19,7 @@ internal sealed class Settings
     public int LaunchDelaySeconds { get; set; } = 8;
     public string Theme { get; set; } = "MacLion3";
     public bool AlwaysOnTop { get; set; }
+    public bool AutoDoubleInstance { get; set; }
 
     private static string FilePath => Path.Combine(AppPaths.Dir, "settings.json");
 

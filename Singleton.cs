@@ -41,10 +41,13 @@ internal sealed class Singleton
     }
 
     /// <summary>Closes ROBLOX_singleton* handles inside running RobloxPlayerBeta processes. Returns count closed.</summary>
-    public static int CloseHandlesInRoblox(out string error)
+    public static int CloseHandlesInRoblox(out string error) => CloseHandles("RobloxPlayerBeta", Names, out error);
+
+    /// <summary>Closes handles named like any of <paramref name="names"/> inside every process called <paramref name="processName"/>.</summary>
+    public static int CloseHandles(string processName, string[] names, out string error)
     {
         error = null;
-        var pids = Process.GetProcessesByName("RobloxPlayerBeta").Select(p => p.Id).ToHashSet();
+        var pids = Process.GetProcessesByName(processName).Select(p => p.Id).ToHashSet();
         if (pids.Count == 0) return 0;
 
         int len = 1 << 20;
@@ -95,7 +98,7 @@ internal sealed class Singleton
                     string type = QueryString(dup, Native.ObjectTypeInformation);
                     if (type != "Event" && type != "Mutant") continue;
                     string name = QueryString(dup, Native.ObjectNameInformation);
-                    if (name == null || !Names.Any(n => name.EndsWith(n, StringComparison.Ordinal))) continue;
+                    if (name == null || !names.Any(n => name.EndsWith(n, StringComparison.Ordinal))) continue;
                 }
                 finally { Native.CloseHandle(dup); }
 

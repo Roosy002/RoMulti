@@ -9,7 +9,7 @@
     <AssemblyName>RoMulti</AssemblyName>
     <RootNamespace>RoMulti</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>RoMulti</Product>
     <Description>Roblox multi-instance and multi-account manager</Description>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
